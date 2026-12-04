@@ -1,0 +1,450 @@
+============================================================
+             TWO POINTER TECHNIQUE - FUNDAMENTALS
+============================================================
+
+01. WHAT IS TWO POINTERS?
+------------------------------------------------------------
+Use two indices (or linked-list pointers) to process data
+without repeatedly scanning the same elements.
+
+    left = 0;
+    right = n - 1;
+
+Pointers may move toward each other, in the same direction,
+or through separate arrays/lists.
+
+The key is knowing WHY a pointer can safely move without
+missing a possible answer.
+
+02. WHY USE TWO POINTERS?
+------------------------------------------------------------
+Brute force pair search: O(n^2)
+Sorted pair search using two pointers: O(n)
+
+Instead of trying every pair, use the current values to
+eliminate impossible candidates.
+
+If sorting is needed first, total time is O(n log n).
+
+03. HOW TO RECOGNIZE IT
+------------------------------------------------------------
+Think of two pointers when a problem involves:
+  - Finding pairs in a sorted array
+  - Comparing elements from both ends
+  - Reversing or checking a palindrome
+  - Removing duplicates or moving elements in-place
+  - Merging sorted arrays or linked lists
+  - Finding a middle node or detecting a linked-list cycle
+  - Partitioning an array
+  - Maintaining a contiguous range (sliding window)
+
+These are clues, not guarantees. Pointer movement must be
+justified by the problem's properties.
+
+04. MAIN PATTERNS
+------------------------------------------------------------
+  1. Opposite direction (left and right)
+  2. Same direction (read and write)
+  3. Two separate sequences (i and j)
+  4. Fast and slow pointers (different speeds)
+  5. Partitioning
+  6. Sliding window (covered in its own fundamentals file)
+
+05. OPPOSITE DIRECTION POINTERS
+------------------------------------------------------------
+    [1, 2, 4, 6, 8, 9]
+     L              R
+
+Both pointers start at opposite ends and move inward.
+
+    int left = 0, right = n - 1;
+    while (left < right) {
+        // Examine current pair.
+        // Move left, right, or both as justified.
+    }
+
+Use left < right when two distinct positions are required.
+Use left <= right when the middle element must be processed.
+
+06. SORTED TWO SUM - MOST IMPORTANT BASIC PATTERN
+------------------------------------------------------------
+Find two numbers whose sum equals target.
+
+    nums = [1, 2, 4, 6, 8, 9], target = 10
+
+    1 + 9 = 10 -> found
+
+Movement rules:
+    sum < target -> left++  (need a larger value)
+    sum > target -> right-- (need a smaller value)
+    sum == target -> found
+
+    bool hasPair(const vector<int>& nums, int target) {
+        int l = 0, r = (int)nums.size() - 1;
+        while (l < r) {
+            long long sum = (long long)nums[l] + nums[r];
+            if (sum == target) return true;
+            if (sum < target) l++;
+            else r--;
+        }
+        return false;
+    }
+
+WHY IT WORKS:
+If sum is too small, pairing nums[l] with any smaller right
+value cannot help. Therefore discard l.
+If sum is too large, pairing nums[r] with any larger left
+value cannot help. Therefore discard r.
+
+Requires sorted input. For unsorted Two Sum with original
+indices, a hash map is often preferable (expected O(n)).
+
+07. REVERSE AND PALINDROME
+------------------------------------------------------------
+Reverse:
+    int l = 0, r = (int)nums.size() - 1;
+    while (l < r) {
+        swap(nums[l], nums[r]);
+        l++;
+        r--;
+    }
+
+Palindrome:
+    int l = 0, r = (int)s.size() - 1;
+    while (l < r) {
+        if (s[l] != s[r]) return false;
+        l++;
+        r--;
+    }
+    return true;
+
+If ignoring punctuation/case, skip unwanted characters and
+normalize case before comparing. Check bounds while skipping.
+
+08. CONTAINER WITH MOST WATER
+------------------------------------------------------------
+Area = min(height[l], height[r]) * (r - l)
+
+Start at both ends. Update maximum area, then move the
+pointer with the shorter height. If equal, move either.
+
+WHY? Moving the taller side reduces width while the shorter
+height still limits the area. It cannot improve this pair.
+
+    while (l < r) {
+        best = max(best, 1LL * min(h[l], h[r]) * (r-l));
+        if (h[l] < h[r]) l++;
+        else r--;
+    }
+
+Here best is long long, initialized to 0.
+
+09. TRAPPING RAIN WATER - TWO POINTER PATTERN
+------------------------------------------------------------
+Water at i = min(leftMax, rightMax) - height[i].
+Maintain the highest wall seen from each side.
+Process the side with the smaller known maximum, since the
+other side already provides a sufficient boundary.
+
+    int l = 0, r = (int)h.size() - 1;
+    int leftMax = 0, rightMax = 0;
+    long long water = 0;
+    while (l <= r) {
+        if (leftMax <= rightMax) {
+            leftMax = max(leftMax, h[l]);
+            water += leftMax - h[l];
+            l++;
+        } else {
+            rightMax = max(rightMax, h[r]);
+            water += rightMax - h[r];
+            r--;
+        }
+    }
+
+Assumes nonnegative heights.
+Container: maximize one area.
+Rain water: accumulate water across positions.
+
+10. SAME DIRECTION - READ AND WRITE POINTERS
+------------------------------------------------------------
+Read scans every element. Write marks the next position
+where a useful element should be stored.
+
+    int write = 0;
+    for (int read = 0; read < n; read++) {
+        if (keep(nums[read])) {
+            nums[write] = nums[read];
+            write++;
+        }
+    }
+
+Afterward, [0, write) contains the kept elements.
+write is both the new logical length and next free index.
+The vector's physical size does not change automatically.
+
+11. REMOVE DUPLICATES FROM SORTED ARRAY
+------------------------------------------------------------
+    [1, 1, 2, 2, 3] -> [1, 2, 3, ?, ?]
+
+    int write = 0;
+    for (int read = 0; read < (int)nums.size(); read++) {
+        if (write == 0 || nums[read] != nums[write-1]) {
+            nums[write++] = nums[read];
+        }
+    }
+    return write;
+
+Sorted input is important: equal values are adjacent.
+Compare against the last KEPT element.
+
+12. MOVE ZEROES / REMOVE ELEMENT
+------------------------------------------------------------
+Move Zeroes:
+    int write = 0;
+    for (int read = 0; read < (int)nums.size(); read++) {
+        if (nums[read] != 0)
+            nums[write++] = nums[read];
+    }
+    while (write < (int)nums.size()) nums[write++] = 0;
+
+Nonzero relative order is preserved.
+
+Remove Element: same idea, but keep nums[read] != val.
+Return write instead of filling the remaining positions.
+
+13. TWO SEPARATE ARRAYS - MERGE PATTERN
+------------------------------------------------------------
+    A = [1, 4, 7]
+    B = [2, 3, 8]
+    Result = [1, 2, 3, 4, 7, 8]
+
+    int i = 0, j = 0;
+    vector<int> result;
+    while (i < m && j < n) {
+        if (a[i] <= b[j]) result.push_back(a[i++]);
+        else result.push_back(b[j++]);
+    }
+    while (i < m) result.push_back(a[i++]);
+    while (j < n) result.push_back(b[j++]);
+
+Time: O(m+n). Output space: O(m+n).
+Always process remaining elements after the main loop.
+
+If array A has spare capacity at its end, merge backward
+from the largest values to avoid overwriting unread data.
+
+14. INTERSECTION / SUBSEQUENCE PATTERN
+------------------------------------------------------------
+Sorted intersection:
+    a[i] < b[j] -> i++
+    a[i] > b[j] -> j++
+    equal       -> record match; advance both
+
+Skip repeated values if unique intersection is required.
+
+Check if s is a subsequence of t:
+    int i = 0, j = 0;
+    while (i < s.size() && j < t.size()) {
+        if (s[i] == t[j]) i++;
+        j++;
+    }
+    return i == s.size();
+
+Subsequence need not be contiguous. Sliding window is not
+required for this pattern.
+
+15. FAST AND SLOW POINTERS - LINKED LIST
+------------------------------------------------------------
+Unlike read/write pointers, these often move at different
+speeds through the same linked list.
+
+Find middle node:
+    ListNode* slow = head;
+    ListNode* fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+    }
+    return slow;
+
+Fast moves twice as quickly as slow.
+When fast reaches the end, slow is at the middle.
+For even length, this returns the second middle.
+
+16. FLOYD'S CYCLE DETECTION
+------------------------------------------------------------
+    ListNode* slow = head;
+    ListNode* fast = head;
+    while (fast && fast->next) {
+        slow = slow->next;
+        fast = fast->next->next;
+        if (slow == fast) return true;
+    }
+    return false;
+
+Inside a cycle, fast gains one position on slow per step,
+so they eventually meet. Compare node addresses, not values.
+
+To find cycle entry after a meeting:
+    slow = head;
+    while (slow != fast) {
+        slow = slow->next;
+        fast = fast->next;
+    }
+    return slow;
+
+Only run this second phase if a cycle was detected.
+Time: O(n), extra space: O(1).
+
+17. FIXED GAP POINTERS
+------------------------------------------------------------
+Useful for finding the Nth node from the end of a list.
+
+Advance fast by k nodes first (validate k and list length).
+Then move fast and slow one step at a time.
+When fast becomes null, slow is kth from the end.
+
+For removing the kth node from the end, use a dummy node
+and maintain the gap so slow stops before the target.
+
+18. THREE SUM / K-SUM EXTENSION
+------------------------------------------------------------
+For 3Sum:
+  1. Sort array.
+  2. Fix one index i.
+  3. Use left = i+1 and right = n-1.
+  4. Search for the remaining pair.
+  5. Skip duplicate fixed values and duplicate matched pairs.
+
+    for (int i = 0; i + 2 < n; i++) {
+        if (i > 0 && a[i] == a[i-1]) continue;
+        int l = i+1, r = n-1;
+        while (l < r) {
+            long long sum = (long long)a[i] + a[l] + a[r];
+            if (sum < 0) l++;
+            else if (sum > 0) r--;
+            else {
+                result.push_back({a[i], a[l], a[r]});
+                l++; r--;
+                while (l < r && a[l] == a[l-1]) l++;
+                while (l < r && a[r] == a[r+1]) r--;
+            }
+        }
+    }
+
+3Sum: O(n^2) time. 4Sum: O(n^3) time with two fixed indices.
+Sorting changes original order. Use long long for sums.
+
+19. PARTITIONING / DUTCH NATIONAL FLAG
+------------------------------------------------------------
+Partitioning groups elements by a condition, often in-place.
+For sorting only 0s, 1s and 2s, use three pointers:
+
+    low = 0, mid = 0, high = n-1
+
+    while (mid <= high) {
+        if (a[mid] == 0) swap(a[low++], a[mid++]);
+        else if (a[mid] == 1) mid++;
+        else swap(a[mid], a[high--]);
+    }
+
+Regions:
+    [0, low)       -> zeros
+    [low, mid)     -> ones
+    [mid, high]    -> unknown
+    (high, n)      -> twos
+
+Do NOT increment mid after swapping with high because the
+incoming element has not been examined yet.
+Time O(n), extra space O(1). Not a stable partition.
+
+20. TWO POINTERS VS SLIDING WINDOW
+------------------------------------------------------------
+Two Pointers is the broader technique.
+Sliding Window is a specialized two-pointer pattern that
+maintains a contiguous range and information about it.
+
+Two Pointers:
+    May move inward, together, or at different speeds.
+    May compare individual elements rather than a range.
+
+Sliding Window:
+    left and right usually move forward.
+    right expands, left shrinks.
+    Window size = right - left + 1.
+    Maintains sum, frequency, count, or other window state.
+
+See Sliding Window - Fundamentals.txt for detailed patterns.
+
+21. WHEN TWO POINTERS DOES NOT WORK DIRECTLY
+------------------------------------------------------------
+Do not move a pointer arbitrarily just to avoid nested loops.
+
+  - Unsorted pair sum: sorting or hashing may be needed.
+  - Original indices/order required: sorting may lose them.
+  - Arbitrary pair conditions: may not permit elimination.
+  - Variable sum windows with negative numbers: ordinary
+    expand/shrink logic may fail.
+
+Always ask: What candidates am I discarding, and why is it
+safe to discard them?
+
+22. COMMON MISTAKES
+------------------------------------------------------------
+  1. Using l <= r for pairs requiring distinct indices.
+  2. Moving the wrong pointer for sorted pair sum.
+  3. Forgetting to sort when the logic requires sorted data.
+  4. Sorting when original order must be preserved.
+  5. Forgetting duplicate handling in 3Sum / intersection.
+  6. Forgetting remaining elements during merge.
+  7. Dereferencing fast->next without checking fast.
+  8. Confusing write index with last valid index.
+  9. Forgetting pointer movement, causing an infinite loop.
+ 10. Integer overflow in sums, products, or counts.
+ 11. Using unsigned size()-1 on an empty container.
+     Prefer int r = (int)nums.size() - 1 for typical DSA sizes.
+
+23. TIME AND SPACE COMPLEXITY
+------------------------------------------------------------
+One linear scan with two monotonic pointers: O(n).
+Each pointer moves at most n times, so O(2n) = O(n).
+Two arrays: O(m+n).
+Sorting + scan: O(n log n).
+3Sum: O(n^2).
+
+Extra space is often O(1) for pointer variables, but account
+for sorting stack, output containers, and auxiliary data.
+
+24. INTERVIEW THINKING PROCESS
+------------------------------------------------------------
+  1. What do the two pointers represent?
+  2. Where should they start?
+  3. What condition keeps the loop running?
+  4. Which pointer should move, and why is that safe?
+  5. When should I update the answer?
+  6. What happens with duplicates or empty input?
+  7. Is sorting allowed or required?
+  8. Can I prove that no valid answer is skipped?
+
+25. QUICK REVISION CHEAT SHEET
+------------------------------------------------------------
+Sorted pair sum     : small sum -> l++, large sum -> r--
+Reverse/palindrome  : compare/swap, then move both inward
+Container water     : move shorter wall
+Trapping rain water : process smaller known maximum
+Read/write          : read scans, write stores kept values
+Merge               : move pointer of smaller value
+Intersection        : advance smaller; both on match
+Subsequence         : advance target pointer on match
+Middle node         : slow +1, fast +2
+Cycle detection     : slow +1, fast +2; meeting means cycle
+Nth from end        : maintain fixed gap
+3Sum                : sort, fix one, search remaining pair
+Dutch national flag : low / mid / high regions
+Sliding window      : expand right, shrink left as needed
+
+MOST IMPORTANT RULE:
+Do not memorize pointer movements blindly.
+Understand what each pointer represents and why moving it
+cannot discard a necessary answer.
+============================================================

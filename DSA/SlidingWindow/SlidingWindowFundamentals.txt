@@ -1,0 +1,432 @@
+================================================================
+              SLIDING WINDOW - FUNDAMENTALS & REVISION
+================================================================
+
+01. BASIC IDEA
+----------------------------------------------------------------
+Sliding Window maintains a contiguous portion of an array/string.
+Instead of recalculating everything, reuse the previous window.
+
+    Array: [2, 1, 5, 1, 3, 2]
+    K = 3
+
+    [2, 1, 5]           Sum = 8
+       [1, 5, 1]        Sum = 7
+          [5, 1, 3]     Sum = 9
+             [1, 3, 2]  Sum = 6
+
+    Maximum sum = 9
+
+    left  = start of window
+    right = end of window
+
+    Window size = right - left + 1
+
+    RIGHT -> Expand (add new element)
+    LEFT  -> Shrink (remove old element)
+
+02. WHY SLIDING WINDOW?
+----------------------------------------------------------------
+Brute force repeatedly examines subarrays/substrings.
+Sliding Window reuses information by adding and removing elements.
+
+    Typical time improvement: O(n^2) -> O(n)
+
+03. HOW TO RECOGNIZE THE PATTERN
+----------------------------------------------------------------
+Look for:
+    - Subarray / substring / contiguous elements
+    - Maximum or minimum sum of size K
+    - Longest or shortest valid substring/subarray
+    - At most K distinct elements, zeros, odd numbers, etc.
+    - Number of subarrays satisfying a condition
+
+Subarray    = contiguous elements
+Substring   = contiguous characters
+Subsequence = not necessarily contiguous
+
+Not every subarray problem supports Sliding Window.
+
+04. TWO MAIN TYPES
+----------------------------------------------------------------
+    Fixed size    : Window size K is given.
+    Variable size : Window size depends on a condition.
+
+================================================================
+                         FIXED SIZE WINDOW
+================================================================
+
+05. FIXED SIZE - GENERAL TEMPLATE
+----------------------------------------------------------------
+    int left = 0;
+
+    for (int right = 0; right < n; right++) {
+        // Add arr[right]
+
+        if (right - left + 1 == k) {
+            // Process complete window
+            // Remove arr[left]
+            left++;
+        }
+    }
+
+Remember: ADD -> PROCESS -> REMOVE -> MOVE LEFT
+
+06. FIXED SIZE - MAXIMUM SUM EXAMPLE
+----------------------------------------------------------------
+Assume 1 <= k <= nums.size().
+
+    int left = 0;
+    long long sum = 0;
+    long long answer = LLONG_MIN;
+
+    for (int right = 0; right < nums.size(); right++) {
+        sum += nums[right];
+
+        if (right - left + 1 == k) {
+            answer = max(answer, sum);
+            sum -= nums[left];
+            left++;
+        }
+    }
+
+Use LLONG_MIN instead of 0 because all window sums may be negative.
+Fixed-size sum windows work with negative numbers too.
+
+================================================================
+                       VARIABLE SIZE WINDOW
+================================================================
+
+07. EXPAND AND SHRINK
+----------------------------------------------------------------
+    [left ................ right]
+
+Right adds elements. Left removes elements as required.
+The window grows or shrinks according to the problem condition.
+
+08. LONGEST VALID WINDOW
+----------------------------------------------------------------
+    int left = 0, answer = 0;
+
+    for (int right = 0; right < n; right++) {
+        // Add arr[right]
+
+        while (window is invalid) {
+            // Remove arr[left]
+            left++;
+        }
+
+        answer = max(answer, right - left + 1);
+    }
+
+Remember: EXPAND -> SHRINK WHILE INVALID -> UPDATE MAX
+
+09. WHY WHILE INSTEAD OF IF?
+----------------------------------------------------------------
+Removing one element may not restore validity.
+Example: "abcc" contains a duplicate c.
+Removing a, then b, still leaves duplicate c's.
+Keep shrinking until the window is valid again.
+
+10. SHORTEST VALID WINDOW
+----------------------------------------------------------------
+    int left = 0, answer = INT_MAX;
+
+    for (int right = 0; right < n; right++) {
+        // Add arr[right]
+
+        while (left <= right && window is valid) {
+            answer = min(answer, right - left + 1);
+            // Remove arr[left]
+            left++;
+        }
+    }
+
+    return answer == INT_MAX ? 0 : answer;
+
+Example: Minimum size subarray with sum >= target, positive nums.
+Remember: EXPAND -> WHILE VALID, UPDATE MIN AND SHRINK
+The no-answer return value depends on the problem.
+
+================================================================
+                    MAINTAINING WINDOW INFORMATION
+================================================================
+
+11. WHAT TO STORE?
+----------------------------------------------------------------
+    Sum             : sum += nums[right]
+    Frequency map   : unordered_map<int, int> freq
+    Character map   : unordered_map<char, int> freq
+    Frequency array : vector<int> freq(26, 0) for lowercase a-z
+    Set             : unordered_set<char> seen
+    Special count   : zeroCount, oddCount, distinctCount
+    Monotonic deque : maximum/minimum element in a window
+
+12. FREQUENCY MAP
+----------------------------------------------------------------
+When right enters:
+    freq[s[right]]++;
+
+When left leaves:
+    freq[s[left]]--;
+    if (freq[s[left]] == 0)
+        freq.erase(s[left]);
+    left++;
+
+Why erase? freq.size() should count only distinct elements that
+are currently inside the window, not keys with zero frequency.
+
+13. LONGEST SUBSTRING WITHOUT REPEATING CHARACTERS
+----------------------------------------------------------------
+    unordered_map<char, int> freq;
+    int left = 0, answer = 0;
+
+    for (int right = 0; right < s.size(); right++) {
+        freq[s[right]]++;
+
+        while (freq[s[right]] > 1) {
+            freq[s[left]]--;
+            left++;
+        }
+
+        answer = max(answer, right - left + 1);
+    }
+
+Example: "abcabcbb" -> answer = 3 ("abc").
+Only the newly added character can introduce a duplicate when
+the previous window was already valid.
+Erasing zero-frequency keys is optional here because we do not
+use freq.size() to count distinct characters.
+
+================================================================
+                         IMPORTANT PATTERNS
+================================================================
+
+14. AT MOST K - LONGEST WINDOW
+----------------------------------------------------------------
+Examples: At most K distinct values, K zeros, or K odd numbers.
+
+    for each right:
+        add right
+        while condition > K:
+            remove left
+            left++
+        answer = max(answer, right - left + 1)
+
+For distinct values: condition = freq.size()
+For zeros:           condition = zeroCount
+For odd numbers:     condition = oddCount
+
+15. COUNTING VALID SUBARRAYS
+----------------------------------------------------------------
+When every suffix of a valid window is also valid:
+
+    count += right - left + 1;
+
+Example: left = 2, right = 4
+    Valid subarrays ending at right:
+        [4..4]
+        [3..4]
+        [2..4]
+
+    Total = 4 - 2 + 1 = 3
+
+Count only subarrays ending at the current right to avoid counting
+any subarray twice. Use long long for potentially large counts.
+
+16. EXACTLY K - COUNTING TRICK
+----------------------------------------------------------------
+    exactly(K) = atMost(K) - atMost(K - 1)
+
+Why?
+    atMost(3) counts windows with 0, 1, 2, or 3 special elements.
+    atMost(2) counts windows with 0, 1, or 2 special elements.
+    Difference counts only windows with exactly 3.
+
+Used for counting subarrays with exactly K distinct values,
+K odd numbers, or a given sum in a binary/nonnegative array.
+This subtraction is for COUNTS, not longest window lengths.
+
+17. AT MOST K - COUNTING TEMPLATE
+----------------------------------------------------------------
+    long long atMost(vector<int>& nums, int k) {
+        if (k < 0) return 0;
+
+        unordered_map<int, int> freq;
+        int left = 0;
+        long long count = 0;
+
+        for (int right = 0; right < nums.size(); right++) {
+            freq[nums[right]]++;
+
+            while ((int)freq.size() > k) {
+                freq[nums[left]]--;
+                if (freq[nums[left]] == 0)
+                    freq.erase(nums[left]);
+                left++;
+            }
+
+            count += right - left + 1;
+        }
+        return count;
+    }
+
+    // Number of subarrays with exactly K distinct values:
+    return atMost(nums, k) - atMost(nums, k - 1);
+
+18. MINIMUM WINDOW SUBSTRING / ANAGRAM PATTERN
+----------------------------------------------------------------
+Maintain required character frequencies and window frequencies.
+
+    Minimum Window Substring:
+        Expand until all required frequencies are satisfied.
+        Shrink while valid and record the minimum length.
+
+    Find All Anagrams / Permutation in String:
+        Fixed window size = pattern length.
+        Compare character frequencies, not character order.
+
+Repeated characters matter: pattern "AAB" requires two A's.
+
+19. SLIDING WINDOW MAXIMUM / MINIMUM
+----------------------------------------------------------------
+Use a monotonic deque when asked for the maximum/minimum element
+of every window of size K.
+
+For maximum:
+    - Store indices in a deque.
+    - Remove expired indices from the front (index <= right - k).
+    - Remove smaller/equal values from the back.
+    - Push right at the back.
+    - Once window size reaches K, front holds maximum's index.
+
+For minimum: reverse the value comparison.
+Time: O(n), Space: O(k).
+Do not confuse maximum window SUM with maximum window ELEMENT.
+
+================================================================
+                       LIMITATIONS & COMPLEXITY
+================================================================
+
+20. WHEN SLIDING WINDOW DOES NOT WORK DIRECTLY
+----------------------------------------------------------------
+Variable-size sum windows require predictable changes in sum.
+For nonnegative values, adding cannot decrease the sum and
+removing cannot increase it.
+
+With negative numbers, this property breaks.
+Example: [1, -1, 5], target = 5.
+A standard shortest-sum window may miss the single element [5].
+
+Alternatives:
+    Exact sum with negatives : Prefix Sum + HashMap
+    Shortest sum >= target   : Prefix Sum + Monotonic Deque
+
+Fixed-size sum windows still work with negative values.
+
+21. SLIDING WINDOW VS TWO POINTERS
+----------------------------------------------------------------
+Sliding Window maintains a contiguous range:
+    left -> [ ............ ] <- right (window boundaries)
+
+Two Pointers is a broader technique. Example: sorted Two Sum
+moves pointers toward each other without maintaining window data.
+
+Every Sliding Window uses window boundaries, but not every
+Two Pointer problem is a Sliding Window problem.
+
+22. COMMON MISTAKES
+----------------------------------------------------------------
+    1. Forgetting +1 in right - left + 1.
+    2. Moving left before removing its element from window data.
+    3. Using if when repeated shrinking is needed.
+    4. Forgetting to decrease frequency when removing an element.
+    5. Keeping zero-frequency keys when using freq.size().
+    6. Updating longest answer before restoring validity.
+    7. Updating shortest answer after destroying validity.
+    8. Applying variable sum windows blindly to negative values.
+    9. Initializing maximum sum to 0 when sums can be negative.
+   10. Forgetting k < 0 guard in atMost(K - 1).
+   11. Using int for large sums/counts instead of long long.
+   12. Forgetting empty input, invalid K, and no-answer cases.
+
+23. TIME AND SPACE COMPLEXITY
+----------------------------------------------------------------
+Typical time: O(n), assuming O(1) window updates (average for hash).
+
+Why is for + while not O(n^2)?
+    right moves forward at most n times.
+    left  moves forward at most n times.
+    Total pointer movements <= 2n -> O(n).
+
+Space depends on window data:
+    Sum/counters        : O(1)
+    Fixed alphabet      : O(1), e.g. 26 counters
+    HashMap / HashSet   : O(number of stored distinct values)
+    Monotonic deque     : O(k) for fixed window size k
+
+================================================================
+                       QUICK REVISION CHEAT SHEET
+================================================================
+
+24. CORE TEMPLATES
+----------------------------------------------------------------
+FIXED SIZE:
+    add right
+    if size == K:
+        process answer
+        remove left
+        left++
+
+LONGEST VALID:
+    add right
+    while invalid:
+        remove left
+        left++
+    answer = max(answer, size)
+
+SHORTEST VALID:
+    add right
+    while valid and nonempty:
+        answer = min(answer, size)
+        remove left
+        left++
+
+COUNT AT MOST K:
+    add right
+    while condition > K:
+        remove left
+        left++
+    count += size
+
+COUNT EXACTLY K:
+    atMost(K) - atMost(K - 1)
+
+25. INTERVIEW THINKING PROCESS
+----------------------------------------------------------------
+    1. Is the problem about contiguous elements?
+    2. Is the window fixed or variable?
+    3. What information should the window maintain?
+    4. What happens when right enters?
+    5. What makes the window valid or invalid?
+    6. When should left move, and what should it remove?
+    7. Am I finding maximum, minimum, or count?
+    8. Does shrinking/expanding behave predictably?
+
+26. FINAL MEMORY TRICK
+----------------------------------------------------------------
+    RIGHT   = EXPAND
+    LEFT    = SHRINK
+    SIZE    = right - left + 1
+    LONGEST = Shrink while INVALID, then update MAX
+    SHORTEST= While VALID, update MIN and shrink
+    FIXED   = Process when size == K, then remove left
+    COUNT   = Make valid, then count all valid suffixes
+
+Most important question:
+    WHAT DOES MY CURRENT WINDOW REPRESENT?
+
+Understand the condition and window data instead of memorizing
+code blindly. The templates assume the relevant monotonic window
+property holds; adapt them to the actual problem constraints.
+================================================================
