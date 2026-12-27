@@ -1,0 +1,82 @@
+SLIDING WINDOW - FUNDAMENTALS CHECKLIST
+==================================================
+
+1. Basic Fundamentals
+   - Left and right pointers
+   - Expanding and shrinking a window
+   - Valid and invalid window
+   - Window size (right - left + 1)
+   - Contiguous subarray and substring
+
+2. Fixed Size Sliding Window
+   - Adding incoming elements
+   - Removing outgoing elements
+   - Maintaining window sum and frequency
+
+3. Variable Size Sliding Window
+   - Expanding and shrinking based on conditions
+   - Longest valid window (shrink while invalid)
+   - Shortest valid window (shrink while valid)
+   - When to update the answer
+   - While vs If condition
+
+4. Frequency-Based Sliding Window
+   - Frequency array
+   - HashMap and HashSet
+   - Duplicate elements
+   - Distinct elements
+   - Removing zero-frequency entries
+
+5. At Most K Pattern
+   - At most K distinct elements
+   - At most K occurrences
+   - Maintaining a valid window
+
+6. Counting Subarrays and Substrings
+   - Counting valid windows ending at right
+   - count += right - left + 1
+   - When this counting formula is applicable
+
+7. Exactly K Pattern
+   - exactly(K) = atMost(K) - atMost(K - 1)
+   - Counting subarrays with exactly K
+
+8. Minimum Window Pattern
+   - Required vs current frequency
+   - Matching required characters
+   - Shrinking while requirements are satisfied
+
+9. Anagram and Permutation Pattern
+   - Fixed-size frequency matching
+   - Comparing character frequencies
+
+10. Non-Shrinking Sliding Window
+    - Also called lazy sliding window
+    - Maintaining maximum window length
+    - When single-step shrinking is sufficient
+
+11. Monotonic Deque
+    - Sliding window maximum
+    - Sliding window minimum
+    - Removing expired indices
+    - Maintaining increasing/decreasing order
+
+12. Limitations of Sliding Window
+    - Negative numbers in sum-based problems
+    - Non-monotonic conditions
+    - When to use Prefix Sum + HashMap instead
+
+13. Time and Space Complexity
+    - Why nested while loops can still be O(n)
+    - Each pointer moves forward at most N times
+    - Auxiliary space for maps, sets and deques
+
+14. Common Mistakes and Edge Cases
+    - Forgetting +1 in window length
+    - Updating answer before restoring validity
+    - Incorrect shrinking condition
+    - Forgetting to remove outgoing elements
+    - Empty windows and K = 0
+    - Incorrect answer initialization
+
+==================================================
